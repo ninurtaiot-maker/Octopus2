@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ r.public_id }} — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><code>{{ r.public_id }}</code>
+    <span class="status-pill s-{{ r.status }} ms-2">{{ r.status }}</span>
+  </h3>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <p class="mb-1"><strong>Hospital:</strong> {{ r.hospital.name }}</p>
+      <p class="mb-1"><strong>Requested by:</strong> {{ r.requester.name }}</p>
+      <p class="mb-1"><strong>Patient:</strong> {{ r.patient_initials }} · {{ r.patient_uhid_tail }}</p>
+      <p class="mb-1"><strong>Procedure:</strong> {{ r.procedure_label }}
+        <span class="text-muted">({{ discipline_labels.get(r.discipline, r.discipline) }})</span></p>
+      <p class="mb-0"><strong>Notes:</strong> {{ r.notes or '—' }}</p>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <p class="mb-1"><strong>Supplier:</strong> {{ r.supplier.name }}</p>
+      <p class="mb-1"><strong>Contact:</strong> {{ r.supplier.phone or '—' }} · {{ r.supplier.email or '—' }}</p>
+      <p class="mb-1"><strong>On-the-day person:</strong> {{ r.on_day_person or '—' }}
+        {% if r.on_day_person_role %}<span class="text-muted">({{ r.on_day_person_role }})</span>{% endif %}</p>
+      <p class="mb-1"><strong>Ordered total:</strong> {{ r.ordered_total_kes|kes }}</p>
+      {% if r.actual_total_kes is not none %}
+      <p class="mb-1"><strong>Actual total:</strong> {{ r.actual_total_kes|kes }}
+        {% if r.variance_kes is not none %}
+          <span class="text-muted">(variance {{ r.variance_kes|kes }})</span>
+        {% endif %}
+      </p>
+      {% endif %}
+      {% if show_fee and r.fee_kes %}
+      <p class="mb-1"><strong>Facilitation fee (5%):</strong> {{ r.fee_kes|kes }}</p>
+      {% endif %}
+      {% if r.invoice_number %}
+      <p class="mb-1"><strong>Invoice:</strong> {{ r.invoice_number }}</p>
+      {% endif %}
+      {% if r.confirmed_by_user %}
+      <p class="mb-0"><strong>Usage confirmed by:</strong> {{ r.confirmed_by_user.name }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if r.status in ('usage_confirmed', 'invoiced') %}
+<div class="mb-3 no-print">
+  <a class="btn btn-outline-dark btn-sm" href="{{ url_for('consumption_report', request_id=r.id) }}">
+    Consumption report (print / PDF)
+  </a>
+  {% if r.status == 'invoiced' %}
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('view_invoice', request_id=r.id) }}">
+    View invoice
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card p-3 mb-3">
+  <h6>Timeline (automatic)</h6>
+  <ul class="small mb-0">
+    <li>Ordered: {{ r.ordered_at }}</li>
+    <li>Notified: {{ r.notified_at or '—' }}</li>
+    <li>Accepted: {{ r.accepted_at or '—' }}</li>
+    <li>Delivered: {{ r.delivered_at or '—' }}</li>
+    <li>Usage confirmed: {{ r.usage_confirmed_at or '—' }}</li>
+    <li>Invoiced: {{ r.invoiced_at or '—' }}</li>
+  </ul>
+</div>
+
+<div class="card p-3 mb-3">
+  <h6>Requested vs actual</h6>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Item</th><th>Ordered</th><th>Actual</th><th>Unit</th><th>Ordered line</th><th>Actual line</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in r.lines %}
+        <tr>
+          <td>{{ line.name }}<br><small class="text-muted">{{ line.sku }}</small></td>
+          <td>{{ line.qty_ordered }}</td>
+          <td>{% if line.qty_actual is not none %}{{ line.qty_actual }}{% else %}—{% endif %}</td>
+          <td>{{ line.unit_price_kes|kes }}</td>
+          <td>{{ (line.unit_price_kes * line.qty_ordered)|kes }}</td>
+          <td>{% if line.qty_actual is not none %}{{ (line.unit_price_kes * line.qty_actual)|kes }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="mb-3">
+  {% if user.role == 'supplier' and r.status == 'notified' %}
+  <form method="post" action="{{ url_for('accept_request', request_id=r.id) }}" class="card p-3 mb-2">
+    <h6>Accept request</h6>
+    <div class="row g-2 mb-2">
+      <div class="col-md-6">
+        <input name="on_day_person" class="form-control" placeholder="On-the-day contact name">
+      </div>
+      <div class="col-md-6">
+        <input name="on_day_person_role" class="form-control" placeholder="Role (e.g. Coordinator)" value="Coordinator">
+      </div>
+    </div>
+    <button class="btn btn-success" type="submit">Accept — hospital will be notified</button>
+  </form>
+  {% endif %}
+
+  {% if user.role == 'supplier' and r.status == 'accepted' %}
+  <form method="post" action="{{ url_for('deliver_request', request_id=r.id) }}" class="card p-3 mb-2">
+    <h6>Mark delivered</h6>
+    <div class="row g-2 mb-2">
+      <div class="col-md-6">
+        <input name="on_day_person" class="form-control" placeholder="Theatre tech / person on day" value="{{ r.on_day_person or '' }}">
+      </div>
+      <div class="col-md-6">
+        <input name="on_day_person_role" class="form-control" placeholder="Role" value="Theatre tech">
+      </div>
+    </div>
+    <button class="btn btn-primary" type="submit">Mark delivered</button>
+  </form>
+  {% endif %}
+
+  {% if user.role == 'theatre' and r.status == 'delivered' %}
+    {% if user.is_theatre_in_charge %}
+      <a class="btn btn-info" href="{{ url_for('confirm_usage', request_id=r.id) }}">Confirm actual usage (Theatre-in-Charge)</a>
+    {% else %}
+      <p class="text-muted small">Waiting for Theatre-in-Charge to confirm actual usage.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if user.role == 'supplier' and r.status == 'usage_confirmed' %}
+  <form method="post" action="{{ url_for('generate_invoice', request_id=r.id) }}" class="d-inline">
+    <button class="btn btn-dark" type="submit">Generate official invoice (on actual)</button>
+  </form>
+  {% endif %}
+  {% if user.role == 'supplier' and r.status == 'invoiced' %}
+  <a class="btn btn-primary" href="{{ url_for('view_invoice', request_id=r.id) }}">Open demo invoice</a>
+  {% endif %}
+</div>
+
+{% if notifications %}
+<div class="card p-3">
+  <h6>Notification log (email + WhatsApp)</h6>
+  <ul class="small mb-0">
+    {% for n in notifications %}
+    <li><strong>{{ n.channel }}</strong> · {{ n.event }} → {{ n.recipient }} · {{ n.created_at }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

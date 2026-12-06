@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Octopus — Pilot{% endblock %}
+{% block content %}
+<div class="row align-items-center py-4">
+  <div class="col-lg-7">
+    <h1 class="display-5 fw-bold" style="color:#0b1e3d;">Octopus</h1>
+    <p class="lead text-muted">Connecting the OR to the right implants — with a clear trail from estimate to actual use.</p>
+    <p class="text-muted">Pilot: <strong>AAR Hospital</strong> · Supplier seed: <strong>Orthopharm</strong></p>
+    <a class="btn btn-primary btn-lg me-2" href="{{ url_for('login') }}">Login</a>
+  </div>
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h5 class="mb-3">Demo accounts <small class="text-muted">(password: demo1234)</small></h5>
+      <ul class="mb-0 small">
+        <li><code>theatre.lead@aar.demo</code> — Theatre-in-Charge (locks actual usage)</li>
+        <li><code>theatre@aar.demo</code> — Theatre staff (create requests)</li>
+        <li><code>supplier@orthopharm.demo</code> — Orthopharm (sees 5% fee)</li>
+        <li><code>admin@octopus.demo</code> — Platform admin</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

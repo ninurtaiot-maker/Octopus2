@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Supplier — Octopus{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h3 class="mb-0">Orthopharm</h3>
+  <small class="text-muted">{{ user.name }} · Implant supplier view · 5% fee visible here after invoice</small>
+</div>
+<div class="card">
+  <div class="card-header bg-white"><h5 class="mb-0">Incoming requests</h5></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Hospital</th>
+          <th>Patient</th>
+          <th>Procedure</th>
+          <th>Est. / Actual</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td><code>{{ r.public_id }}</code></td>
+          <td>{{ r.hospital_name }}</td>
+          <td>{{ r.patient_initials }} · {{ r.patient_uhid_tail }}</td>
+          <td>{{ r.procedure_label }}</td>
+          <td>
+            {{ r.ordered_total_kes|kes }}
+            {% if r.actual_total_kes is not none %}<br><strong>{{ r.actual_total_kes|kes }}</strong>{% endif %}
+          </td>
+          <td><span class="status-pill s-{{ r.status }}">{{ r.status }}</span></td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_request', request_id=r.id) }}">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No requests yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

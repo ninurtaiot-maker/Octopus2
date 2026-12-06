@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}New request — Octopus{% endblock %}
+{% block content %}
+<h3 class="mb-3">New implant request</h3>
+<p class="text-muted small">Select procedure first — the list shows implants for that surgery (e.g. TKR primary + size backups). Region kits come in later versions.</p>
+<form method="post" id="reqForm">
+  <div class="card p-4 mb-3">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Discipline *</label>
+        <select name="discipline" id="discipline" class="form-select" onchange="onDiscipline()">
+          <option value="ortho">Orthopedics</option>
+          <option value="obs">Obstetrics &amp; Gynaecology</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Procedure *</label>
+        <select name="procedure_code" id="procedure_code" class="form-select" onchange="filterCatalog()"></select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Supplier *</label>
+        <select name="supplier_company_id" class="form-select" required>
+          {% for s in suppliers %}
+          <option value="{{ s.id }}">{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Patient initials *</label>
+        <input type="text" name="patient_initials" class="form-control" placeholder="J.K." required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">UHID last 1–2 digits *</label>
+        <input type="text" name="patient_uhid_tail" class="form-control" placeholder="47" maxlength="4" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Notes</label>
+        <input type="text" name="notes" class="form-control" placeholder="e.g. Left knee, CR design">
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-4 mb-3">
+    <h5 class="mb-1">Implants / consumables for this procedure</h5>
+    <p class="small text-muted mb-3" id="catHint">Set quantities for items to send with the case (primary + backups as needed).</p>
+    <div id="catalogList"></div>
+    <p class="small text-muted mt-2 mb-0" id="emptyCat" style="display:none">No tagged items for this procedure yet — pick another or contact admin to extend the list.</p>
+  </div>
+  <button type="submit" class="btn btn-primary btn-lg">Submit request</button>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const PROCEDURES = {{ procedures|tojson }};
+const CATALOG = [
+  {% for item in catalog_all %}
+  {id:{{ item.id }}, sku:{{ item.sku|tojson }}, name:{{ item.name|tojson }}, discipline:{{ item.discipline|tojson }},
+   tags:{{ (item.procedure_tags or '')|tojson }}, price:{{ item.unit_price_kes }}, kit:{{ item.is_kit }}},
+  {% endfor %}
+];
+function kes(n){ return 'KSh ' + Number(n).toLocaleString(); }
+function onDiscipline() {
+  const d = document.getElementById('discipline').value;
+  const sel = document.getElementById('procedure_code');
+  sel.innerHTML = '';
+  (PROCEDURES[d] || []).forEach(([code, label]) => {
+    const o = document.createElement('option');
+    o.value = code; o.textContent = label;
+    sel.appendChild(o);
+  });
+  filterCatalog();
+}
+function filterCatalog() {
+  const d = document.getElementById('discipline').value;
+  const proc = document.getElementById('procedure_code').value;
+  const box = document.getElementById('catalogList');
+  box.innerHTML = '';
+  let n = 0;
+  CATALOG.forEach(item => {
+    if (item.discipline !== d) return;
+    const tags = (item.tags || '').split(',').map(t => t.trim());
+    if (proc && tags.length && !tags.includes(proc) && !tags.includes('all')) return;
+    n++;
+    const row = document.createElement('div');
+    row.className = 'd-flex align-items-center justify-content-between border-bottom py-2 cat-row';
+    row.innerHTML = `<div>
+        <strong>${item.name}</strong>
+        <div class="small text-muted">${item.sku} · ${kes(item.price)}${item.kit ? ' · kit' : ''}</div>
+      </div>
+      <input type="number" name="qty_${item.id}" class="form-control form-control-sm" style="width:90px" min="0" value="0">`;
+    box.appendChild(row);
+  });
+  document.getElementById('emptyCat').style.display = n ? 'none' : '';
+}
+onDiscipline();
+</script>
+{% endblock %}

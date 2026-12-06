@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admin — Octopus{% endblock %}
+{% block content %}
+<h3 class="mb-3">Platform admin</h3>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="text-muted small">Facilitation fees (invoiced)</div>
+      <div class="fs-3 fw-bold">{{ fees|kes }}</div>
+      <div class="small text-muted">5% of actual — supplier-facing commercially</div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header bg-white"><h5 class="mb-0">All requests</h5></div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th><th>Hospital</th><th>Supplier</th><th>Status</th><th>Ordered</th><th>Actual</th><th>Fee</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td><code>{{ r.public_id }}</code></td>
+          <td>{{ r.hospital_name }}</td>
+          <td>{{ r.supplier_name }}</td>
+          <td><span class="status-pill s-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.ordered_total_kes|kes }}</td>
+          <td>{% if r.actual_total_kes is not none %}{{ r.actual_total_kes|kes }}{% else %}—{% endif %}</td>
+          <td>{% if r.fee_kes %}{{ r.fee_kes|kes }}{% else %}—{% endif %}</td>
+          <td><a href="{{ url_for('view_request', request_id=r.id) }}">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-muted text-center py-3">No data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

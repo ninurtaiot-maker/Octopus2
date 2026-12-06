@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Theatre — Octopus{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="mb-0">AAR Theatre</h3>
+    <small class="text-muted">{{ user.name }}{% if user.is_theatre_in_charge %} · <strong>Theatre-in-Charge</strong>{% endif %}</small>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('new_request') }}"><i class="bi bi-plus-lg"></i> New request</a>
+</div>
+<div class="card">
+  <div class="card-header bg-white"><h5 class="mb-0">Requests</h5></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Patient</th>
+          <th>Procedure</th>
+          <th>Supplier</th>
+          <th>Ordered</th>
+          <th>Status</th>
+          <th>Ordered at</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td><code>{{ r.public_id }}</code></td>
+          <td>{{ r.patient_initials }} · {{ r.patient_uhid_tail }}</td>
+          <td>{{ r.procedure_label }}</td>
+          <td>{{ r.supplier_name }}</td>
+          <td>{{ r.ordered_total_kes|kes }}</td>
+          <td><span class="status-pill s-{{ r.status }}">{{ r.status }}</span></td>
+          <td><small>{{ r.ordered_at }}</small></td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_request', request_id=r.id) }}">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No requests yet. Create one to notify Orthopharm.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

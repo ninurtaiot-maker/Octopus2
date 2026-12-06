@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}AAR account — Octopus{% endblock %}
+{% block content %}
+<h3 class="mb-1">Hospital account</h3>
+<p class="text-muted">{{ hospital.name }}{% if hospital.city %} · {{ hospital.city }}{% endif %}</p>
+
+<div class="alert alert-light border small">
+  Users belong to this organisation. Theatre-in-Charge confirms actual usage.
+  <em>Create / remove users</em> is a near-term gem (designed for; full UI after core flow is stable).
+</div>
+
+<div class="card">
+  <div class="card-header bg-white"><h5 class="mb-0">Members</h5></div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead class="table-light">
+        <tr><th>Name</th><th>Email</th><th>Role on account</th><th>Phone</th></tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>{{ m.name }}</td>
+          <td><code>{{ m.email }}</code></td>
+          <td>{% if m.is_theatre_in_charge %}<strong>Theatre-in-Charge</strong>{% else %}Theatre staff{% endif %}</td>
+          <td>{{ m.phone or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

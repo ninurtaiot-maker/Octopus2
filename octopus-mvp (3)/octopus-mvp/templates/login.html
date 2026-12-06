@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Login — Octopus{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card p-4">
+      <h3 class="mb-4 text-center">Login</h3>
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control form-control-lg" value="theatre.lead@aar.demo" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control form-control-lg" value="demo1234" required>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Login</button>
+      </form>
+      <hr>
+      <p class="small text-muted mb-1">Quick fill:</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fill('theatre.lead@aar.demo')">Theatre-in-Charge</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fill('theatre@aar.demo')">Theatre staff</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fill('supplier@orthopharm.demo')">Orthopharm</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="fill('admin@octopus.demo')">Admin</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function fill(email) {
+  document.querySelector('input[name=email]').value = email;
+  document.querySelector('input[name=password]').value = 'demo1234';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Confirm usage — Octopus{% endblock %}
+{% block content %}
+<h3 class="mb-1">Confirm actual usage</h3>
+<p class="text-muted">Request <code>{{ r.public_id }}</code> · Patient {{ r.patient_initials }} · {{ r.patient_uhid_tail }} · {{ r.procedure_label }}</p>
+<p class="small">Logged in as <strong>Theatre-in-Charge</strong>. Set <em>actual used</em> (including 0 for unused opened stock). Add anything used that was not on the original estimate, then lock.</p>
+
+<form method="post">
+  <div class="card p-3 mb-3">
+    <h6>Ordered lines — adjust actual quantities</h6>
+    <table class="table table-sm">
+      <thead>
+        <tr><th>Item</th><th>Ordered</th><th>Actual used</th><th>Unit</th></tr>
+      </thead>
+      <tbody>
+        {% for line in r.lines %}
+        <tr>
+          <td>{{ line.name }}<br><small class="text-muted">{{ line.sku }}</small></td>
+          <td>{{ line.qty_ordered }}</td>
+          <td style="width:120px">
+            <input type="number" class="form-control form-control-sm" name="actual_{{ line.id }}"
+                   min="0" value="{{ line.qty_actual if line.qty_actual is not none else line.qty_ordered }}">
+          </td>
+          <td>{{ line.unit_price_kes|kes }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if addable %}
+  <div class="card p-3 mb-3">
+    <h6>Add from catalog (used but not on original request)</h6>
+    <p class="small text-muted">e.g. upsized femoral, extra poly thickness opened intra-op.</p>
+    {% for item in addable %}
+    <div class="d-flex align-items-center justify-content-between border-bottom py-2">
+      <div>
+        <strong>{{ item.name }}</strong>
+        <div class="small text-muted">{{ item.sku }} · {{ item.unit_price_kes|kes }}</div>
+      </div>
+      <input type="number" name="add_qty_{{ item.id }}" class="form-control form-control-sm" style="width:90px" min="0" value="0">
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card p-3 mb-3">
+    <h6>Other item (free text)</h6>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <input type="text" name="extra_name" class="form-control" placeholder="Description">
+      </div>
+      <div class="col-md-3">
+        <input type="number" name="extra_price" class="form-control" placeholder="Unit KSh" min="0">
+      </div>
+      <div class="col-md-3">
+        <input type="number" name="extra_qty" class="form-control" placeholder="Qty" min="0">
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-success btn-lg">Lock actual usage</button>
+  <a href="{{ url_for('view_request', request_id=r.id) }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ r.invoice_number }} — Octopus{% endblock %}
+{% block content %}
+<style>
+  @media print {
+    .navbar, footer, .no-print, .alert { display:none !important; }
+    body { background:#fff; }
+    .card { box-shadow:none; border:1px solid #333; }
+  }
+</style>
+<div class="no-print mb-3 d-flex flex-wrap gap-2">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save as PDF</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('view_request', request_id=r.id) }}">Back to case</a>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex justify-content-between mb-4">
+    <div>
+      <h3 class="mb-0">Official invoice (demo)</h3>
+      <div class="text-muted">{{ r.supplier.name }} → {{ r.hospital.name }}</div>
+    </div>
+    <div class="text-end">
+      <div class="fw-bold">{{ r.invoice_number }}</div>
+      <div class="small">Date: {{ r.invoiced_at }}</div>
+      <div class="small">Case: {{ r.public_id }}</div>
+    </div>
+  </div>
+
+  <p class="small mb-3">
+    Patient ref: <strong>{{ r.patient_initials }} · {{ r.patient_uhid_tail }}</strong> ·
+    Procedure: <strong>{{ r.procedure_label }}</strong><br>
+    Based on <strong>actual usage</strong> confirmed by Theatre-in-Charge
+    {% if r.confirmed_by_user %}({{ r.confirmed_by_user.name }}){% endif %}
+    on {{ r.usage_confirmed_at or '—' }}.
+  </p>
+
+  <table class="table table-sm table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>Description</th>
+        <th class="text-center">Qty used</th>
+        <th class="text-end">Unit</th>
+        <th class="text-end">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in r.lines %}
+      {% set aq = line.qty_actual if line.qty_actual is not none else 0 %}
+      {% if aq > 0 %}
+      <tr>
+        <td>{{ line.name }} <small class="text-muted">{{ line.sku }}</small></td>
+        <td class="text-center">{{ aq }}</td>
+        <td class="text-end">{{ line.unit_price_kes|kes }}</td>
+        <td class="text-end">{{ (line.unit_price_kes * aq)|kes }}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="fw-bold">
+        <td colspan="3" class="text-end">Invoice total (actual consumption)</td>
+        <td class="text-end">{{ (r.invoice_total_kes or r.actual_total_kes)|kes }}</td>
+      </tr>
+      {% if show_fee %}
+      <tr>
+        <td colspan="3" class="text-end text-muted">Octopus facilitation fee (5%) — supplier view</td>
+        <td class="text-end">{{ (r.fee_kes or 0)|kes }}</td>
+      </tr>
+      {% endif %}
+    </tfoot>
+  </table>
+
+  <p class="small text-muted mb-0">
+    Settlement hospital ↔ supplier remains on traditional billing terms.
+    {% if not show_fee %}Platform fee is not shown on the hospital copy.{% endif %}
+  </p>
+</div>
+{% endblock %}

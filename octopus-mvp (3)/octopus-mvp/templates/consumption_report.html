@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Consumption report {{ r.public_id }}{% endblock %}
+{% block content %}
+<style>
+  @media print {
+    .navbar, footer, .no-print, .alert { display:none !important; }
+    body { background:#fff; }
+    .card { box-shadow:none; border:1px solid #ccc; }
+  }
+</style>
+<div class="no-print mb-3 d-flex flex-wrap gap-2">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save as PDF</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('view_request', request_id=r.id) }}">Back to case</a>
+  <span class="align-self-center small text-muted">After print dialog: choose “Save as PDF”, then attach to email or WhatsApp.</span>
+</div>
+
+<div class="card p-4">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h3 class="mb-0">Consumption report</h3>
+      <div class="text-muted">Octopus · Ordered estimate vs actual use</div>
+    </div>
+    <div class="text-end">
+      <code>{{ r.public_id }}</code><br>
+      <span class="status-pill s-{{ r.status }}">{{ r.status }}</span>
+    </div>
+  </div>
+
+  <div class="row mb-3 small">
+    <div class="col-md-6">
+      <p class="mb-1"><strong>Hospital:</strong> {{ r.hospital.name }}</p>
+      <p class="mb-1"><strong>Patient:</strong> {{ r.patient_initials }} · {{ r.patient_uhid_tail }}</p>
+      <p class="mb-1"><strong>Procedure:</strong> {{ r.procedure_label }}</p>
+      <p class="mb-0"><strong>Requested by:</strong> {{ r.requester.name }}</p>
+    </div>
+    <div class="col-md-6">
+      <p class="mb-1"><strong>Supplier:</strong> {{ r.supplier.name }}</p>
+      <p class="mb-1"><strong>On day:</strong> {{ r.on_day_person or '—' }} {% if r.on_day_person_role %}({{ r.on_day_person_role }}){% endif %}</p>
+      <p class="mb-1"><strong>Usage confirmed:</strong> {{ r.usage_confirmed_at or '—' }}</p>
+      <p class="mb-0"><strong>Confirmed by:</strong> {% if r.confirmed_by_user %}{{ r.confirmed_by_user.name }}{% else %}—{% endif %}</p>
+    </div>
+  </div>
+
+  <table class="table table-sm table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>Item</th>
+        <th class="text-center">Ordered</th>
+        <th class="text-center">Actual</th>
+        <th class="text-center">Var</th>
+        <th class="text-end">Unit</th>
+        <th class="text-end">Actual line</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in r.lines %}
+      {% set aq = line.qty_actual if line.qty_actual is not none else 0 %}
+      {% set oq = line.qty_ordered or 0 %}
+      <tr>
+        <td>{{ line.name }}<br><small class="text-muted">{{ line.sku }}</small></td>
+        <td class="text-center">{{ oq }}</td>
+        <td class="text-center fw-semibold">{{ aq }}</td>
+        <td class="text-center">{% if aq - oq > 0 %}+{% endif %}{{ aq - oq }}</td>
+        <td class="text-end">{{ line.unit_price_kes|kes }}</td>
+        <td class="text-end">{{ (line.unit_price_kes * aq)|kes }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5" class="text-end">Ordered estimate total</td>
+        <td class="text-end">{{ ordered|kes }}</td>
+      </tr>
+      <tr class="table-success">
+        <td colspan="5" class="text-end fw-bold">Actual consumption (billable)</td>
+        <td class="text-end fw-bold">{{ actual|kes }}</td>
+      </tr>
+      <tr>
+        <td colspan="5" class="text-end">Variance (actual − ordered)</td>
+        <td class="text-end">{% if variance > 0 %}+{% endif %}{{ variance|kes }}</td>
+      </tr>
+      {% if variance < 0 %}
+      <tr>
+        <td colspan="6" class="small text-success">Lower than estimate — unused / returned items reduced the billable total ({{ (-variance)|kes }} under estimate).</td>
+      </tr>
+      {% elif variance > 0 %}
+      <tr>
+        <td colspan="6" class="small text-warning">Higher than estimate — extra items used intra-op ({{ variance|kes }} over estimate).</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" class="small text-muted">Actual matched ordered estimate.</td>
+      </tr>
+      {% endif %}
+    </tfoot>
+  </table>
+
+  <p class="small text-muted mb-0">This report is the hospital trail for procurement / finance. Supplier commercial invoice is separate. Platform facilitation fee is not shown on the hospital copy.</p>
+</div>
+{% endblock %}
