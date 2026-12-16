@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS notification_log (
 """
 
 
-# Pilot lean: Orthopedics = TKR + THR only. Arthroscopy / spine / ORIF later.
+# Pilot lean: Orthopedics = TKR + THR only. Request is by surgical procedure, not implant SKU list.
 PROCEDURES = {
     "ortho": [
         ("tkr", "Total Knee Replacement (TKR)"),
@@ -202,41 +202,55 @@ PROCEDURES = {
 
 DISCIPLINE_LABELS = {"ortho": "Orthopedics", "obs": "Obstetrics & Gynaecology"}
 
+# Reference only — optional "see what's typically included"; not ordered line-by-line.
+PROCEDURE_CONTENTS = {
+    "tkr": [
+        "Femoral component (primary + size backups as required)",
+        "Tibial baseplate (primary + size backups)",
+        "Polyethylene inserts (range of thicknesses)",
+        "Patellar component (as required)",
+        "Bone cement / ancillary sterile items as per theatre practice",
+    ],
+    "thr": [
+        "Acetabular cup (primary + backup size)",
+        "Acetabular liner",
+        "Femoral head (size options)",
+        "Femoral stem (primary + backup)",
+        "Bone cement / ancillary sterile items as per theatre practice",
+    ],
+    "cs": [
+        "Absorbable suture kit",
+        "Skin stapler / wound closure as required",
+        "Wound drain as required",
+    ],
+    "myomectomy": [
+        "Trocar set",
+        "Clip applier / laparoscopic consumables as required",
+    ],
+    "hysterectomy": [
+        "Trocar set",
+        "Clip applier / laparoscopic consumables as required",
+    ],
+}
+
+# One catalog line per procedure (surgical field), not component breakdown.
+PROCEDURE_CASE_SKU = {
+    "tkr": "CASE-TKR",
+    "thr": "CASE-THR",
+    "cs": "CASE-CS",
+    "myomectomy": "CASE-MYOM",
+    "hysterectomy": "CASE-HYST",
+}
+
 
 def seed_catalog(db):
-    """Procedure-tagged catalog. Illustrative KSh pilot prices — refine with Orthopharm/AAR."""
+    """Procedure-level cases only. Client: select TKR/THR etc.; details go in notes."""
     items = [
-        # --- TKR sterile implants (primary + size backups) ---
-        ("TKR-FEM-5", "Femoral Component Size 5 (CR/PS) — downsize backup", "ortho", "tkr", 95000, 0),
-        ("TKR-FEM-6", "Femoral Component Size 6 (CR/PS) — primary", "ortho", "tkr", 98000, 0),
-        ("TKR-FEM-7", "Femoral Component Size 7 (CR/PS) — upsize backup", "ortho", "tkr", 98000, 0),
-        ("TKR-TIB-5", "Tibial Baseplate Size 5 — downsize backup", "ortho", "tkr", 72000, 0),
-        ("TKR-TIB-6", "Tibial Baseplate Size 6 — primary", "ortho", "tkr", 75000, 0),
-        ("TKR-TIB-7", "Tibial Baseplate Size 7 — upsize backup", "ortho", "tkr", 75000, 0),
-        ("TKR-PE-9", "Tibial Poly Insert 9 mm (Size 6 profile, CR/PS)", "ortho", "tkr", 28000, 0),
-        ("TKR-PE-10", "Tibial Poly Insert 10 mm (Size 6 profile)", "ortho", "tkr", 28000, 0),
-        ("TKR-PE-11", "Tibial Poly Insert 11–12 mm (Size 6 profile)", "ortho", "tkr", 30000, 0),
-        ("TKR-PE-13", "Tibial Poly Insert 13–14 mm (Size 6 profile)", "ortho", "tkr", 32000, 0),
-        ("TKR-PE-16", "Tibial Poly Insert 16 mm+ thick backup", "ortho", "tkr", 35000, 0),
-        ("TKR-PAT-29", "Patellar Component 29/32 mm all-poly", "ortho", "tkr", 22000, 0),
-        ("TKR-PAT-35", "Patellar Component 35 mm all-poly", "ortho", "tkr", 24000, 0),
-        ("TKR-PAT-38", "Patellar Component 38 mm all-poly", "ortho", "tkr", 24000, 0),
-        ("ORT-CEMENT", "Bone Cement", "ortho", "tkr,thr", 12000, 0),
-        # --- THR sterile / set items (illustrative pilot list; expand with Orthopharm) ---
-        ("THR-CUP-PRIM", "Acetabular Cup — primary", "ortho", "thr", 95000, 0),
-        ("THR-CUP-BAK", "Acetabular Cup — backup size", "ortho", "thr", 95000, 0),
-        ("THR-LINER", "Acetabular Liner", "ortho", "thr", 45000, 0),
-        ("THR-HEAD-28", "Femoral Head 28 mm", "ortho", "thr", 38000, 0),
-        ("THR-HEAD-32", "Femoral Head 32 mm", "ortho", "thr", 40000, 0),
-        ("THR-HEAD-36", "Femoral Head 36 mm", "ortho", "thr", 42000, 0),
-        ("THR-STEM-PRIM", "Femoral Stem — primary", "ortho", "thr", 120000, 0),
-        ("THR-STEM-BAK", "Femoral Stem — backup", "ortho", "thr", 120000, 0),
-        # --- Obs ---
-        ("OBS-SUT-001", "Absorbable Suture Kit (CS)", "obs", "cs", 4500, 1),
-        ("OBS-STAP-01", "Skin Stapler", "obs", "cs", 4100, 0),
-        ("OBS-DRAIN-01", "Wound Drain Kit", "obs", "cs", 3200, 0),
-        ("OBS-TROC-01", "Trocar Set 5/10/12mm", "obs", "myomectomy,hysterectomy", 9800, 1),
-        ("OBS-CLP-01", "Laparoscopic Clip Applier", "obs", "myomectomy,hysterectomy", 22000, 0),
+        ("CASE-TKR", "Total Knee Replacement (TKR) — case", "ortho", "tkr", 285000, 1),
+        ("CASE-THR", "Total Hip Replacement (THR) — case", "ortho", "thr", 310000, 1),
+        ("CASE-CS", "Caesarean Section (CS) — case set", "obs", "cs", 12000, 1),
+        ("CASE-MYOM", "Myomectomy — case set", "obs", "myomectomy", 32000, 1),
+        ("CASE-HYST", "Hysterectomy — case set", "obs", "hysterectomy", 35000, 1),
     ]
     for sku, name, disc, tags, price, kit in items:
         db.execute(
@@ -532,32 +546,27 @@ def new_request():
             flash("Patient initials, UHID tail, and supplier are required.", "warning")
             return redirect(url_for("new_request"))
 
+        if not procedure_code:
+            flash("Select a surgical procedure.", "warning")
+            return redirect(url_for("new_request"))
+
         proc_label = procedure_code
         for code, label in PROCEDURES.get(discipline, []):
             if code == procedure_code:
                 proc_label = label
                 break
 
-        # Collect qty from form: qty_<catalog_id>
-        catalog = query_all(
-            "SELECT * FROM catalog_items WHERE discipline=? ORDER BY name",
-            (discipline,),
-        )
-        lines = []
-        total = 0
-        for item in catalog:
-            raw = request.form.get(f"qty_{item['id']}")
-            try:
-                qty = int(raw) if raw else 0
-            except ValueError:
-                qty = 0
-            if qty > 0:
-                lines.append((item, qty))
-                total += item["unit_price_kes"] * qty
-
-        if not lines:
-            flash("Select at least one implant / consumable.", "warning")
+        # One line = the surgical case (TKR / THR / …). No component checklist.
+        case_sku = PROCEDURE_CASE_SKU.get(procedure_code)
+        item = None
+        if case_sku:
+            item = query_one("SELECT * FROM catalog_items WHERE sku=?", (case_sku,))
+        if not item:
+            flash("No case set configured for that procedure yet.", "warning")
             return redirect(url_for("new_request"))
+
+        qty = 1
+        total = item["unit_price_kes"] * qty
 
         ts = now_iso()
         public_id = make_public_id()
@@ -588,13 +597,12 @@ def new_request():
             ),
         )
         rid = cur.lastrowid
-        for item, qty in lines:
-            execute(
-                """INSERT INTO request_lines
-                   (request_id, catalog_item_id, sku, name, unit_price_kes, qty_ordered)
-                   VALUES (?,?,?,?,?,?)""",
-                (rid, item["id"], item["sku"], item["name"], item["unit_price_kes"], qty),
-            )
+        execute(
+            """INSERT INTO request_lines
+               (request_id, catalog_item_id, sku, name, unit_price_kes, qty_ordered)
+               VALUES (?,?,?,?,?,?)""",
+            (rid, item["id"], item["sku"], item["name"], item["unit_price_kes"], qty),
+        )
 
         sup = query_one("SELECT * FROM supplier_companies WHERE id=?", (supplier_id,))
         body = (
@@ -611,9 +619,7 @@ def new_request():
         "new_request.html",
         suppliers=suppliers,
         procedures=PROCEDURES,
-        catalog_all=query_all(
-            "SELECT * FROM catalog_items ORDER BY discipline, name"
-        ),
+        procedure_contents=PROCEDURE_CONTENTS,
         user=u,
     )
 
